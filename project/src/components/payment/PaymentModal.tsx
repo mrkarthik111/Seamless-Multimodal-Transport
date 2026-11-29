@@ -552,7 +552,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ journey, onClose }) 
                     setEmailStatus('sending');
                     setEmailError('');
                     try {
-                      const response = await fetch('http://localhost:5000/api/send-upi-link', {
+                      const response = await fetch('/api/send-upi-link', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ email, upiLink: generateUPIQR() })
