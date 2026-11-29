@@ -1,43 +1,46 @@
 const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors');
 const nodemailer = require('nodemailer');
 
 const app = express();
-app.use(cors());
-app.use(bodyParser.json());
+app.use(express.json({ limit: '10kb' }));
 
-// Configure your email transport (use your Gmail for testing)
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: 'thilaknikilesh34@gmail.com',
-    pass: 'bdwcoazvscrrcnhi' // Use an App Password, not your main password!
-  },
-  tls: {
-    rejectUnauthorized: false
+function createTransporter() {
+  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    throw new Error('Email service is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASS.');
   }
-});
+  return nodemailer.createTransport({
+    host: SMTP_HOST,
+    port: Number(SMTP_PORT || 587),
+    secure: SMTP_SECURE === 'true',
+    auth: { user: SMTP_USER, pass: SMTP_PASS }
+  });
+}
 
 app.post('/api/send-upi-link', async (req, res) => {
-  const { email, upiLink } = req.body;
-  if (!email || !upiLink) {
-    return res.status(400).json({ error: 'Missing email or upiLink' });
+  const { email, upiLink } = req.body || {};
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'A valid email address is required.' });
+  }
+  if (typeof upiLink !== 'string' || !upiLink.startsWith('upi://pay?')) {
+    return res.status(400).json({ error: 'A valid UPI payment link is required.' });
   }
   try {
+    const transporter = createTransporter();
+    const from = process.env.MAIL_FROM || process.env.SMTP_USER;
     await transporter.sendMail({
-      from: 'thilaknikilesh34@gmail.com', // Use your actual Gmail address
-      to: email, // Send to the email entered by the user
+      from,
+      to: email,
       subject: 'Your UPI Payment Link',
       text: `Your payment link: ${upiLink}`,
-      html: `Your payment link: <a href="${upiLink}">${upiLink}</a>`
+      html: `Your payment link: <a href="${upiLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">Open UPI payment</a>`
     });
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Email error:', err);
-    res.status(500).json({ error: 'Failed to send email' });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Email delivery failed:', error.message);
+    return res.status(503).json({ error: 'Email service is not configured or is temporarily unavailable.' });
   }
 });
 
-const PORT = 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`)); 
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Local API server listening on port ${PORT}`));
