@@ -17,6 +17,7 @@
     "lucide-react": "^0.344.0",
     "nodemailer": "^7.0.5",
     "plotly.js": "^2.27.0",
+    "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-plotly.js": "^2.6.0",
