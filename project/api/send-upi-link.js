@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   }
 
   const { email, upiLink } = req.body || {};
-  if (typeof email !== 'string' || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'A valid email address is required.' });
   }
   if (typeof upiLink !== 'string' || !upiLink.startsWith('upi://pay?')) {
