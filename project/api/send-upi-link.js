@@ -1,6 +1,6 @@
-const nodemailer = require('nodemailer');
+import nodemailer from 'nodemailer';
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed.' });
@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
 
   const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    return res.status(503).json({ error: 'Email service is not configured yet.' });
+    return res.status(503).json({ error: 'Email service is not configured. Add SMTP_HOST, SMTP_USER, and SMTP_PASS in Vercel project settings.' });
   }
 
   try {
@@ -38,4 +38,4 @@ module.exports = async function handler(req, res) {
     console.error('Email delivery failed:', error.message);
     return res.status(503).json({ error: 'Email delivery is temporarily unavailable.' });
   }
-};
+}
